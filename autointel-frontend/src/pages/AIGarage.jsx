@@ -1,5 +1,4 @@
 import { useState, useRef, useEffect } from "react";
-import axios from "axios";
 import ReactMarkdown from "react-markdown";
 import TyreLoader from "../components/TyreLoader";
 import {
@@ -12,20 +11,30 @@ import {
   User,
   ChevronRight,
   Cpu,
+  Trash2,
 } from "lucide-react";
-import { getCsrf } from "../services/authApi";
+import { askGarageAI } from "../services/aiApi";
+import { getCars } from "../services/api";
 import PremiumSectionHeader from "../components/PremiumSectionHeader";
 import GlassCard from "../components/GlassCard";
 import "./AIGarage.css";
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL;
-const BACKEND_ORIGIN = API_BASE.replace("/api/cars", "");
 
 function AIGarage() {
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [cars, setCars] = useState([]);
+  const [selectedSlug, setSelectedSlug] = useState("");
   const chatEndRef = useRef(null);
+
+  useEffect(() => {
+    getCars()
+      .then((res) => {
+        const data = Array.isArray(res.data) ? res.data : res.data?.cars || [];
+        setCars(data);
+      })
+      .catch(() => setCars([]));
+  }, []);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -33,7 +42,12 @@ function AIGarage() {
 
   const handleAsk = async (presetQuestion = null) => {
     const finalQuestion = (presetQuestion ?? question).trim();
-    if (!finalQuestion) return;
+    if (!finalQuestion || loading) return;
+
+    const historyPayload = messages.slice(-6).map((m) => ({
+      role: m.role,
+      content: m.content,
+    }));
 
     const userMessage = {
       id: Date.now(),
@@ -46,18 +60,11 @@ function AIGarage() {
     setLoading(true);
 
     try {
-      const csrfToken = await getCsrf();
-
-      const res = await axios.post(
-        `${BACKEND_ORIGIN}/api/ai/garage/`,
-        { question: finalQuestion },
-        {
-          withCredentials: true,
-          headers: {
-            "X-CSRFToken": csrfToken,
-          },
-        }
-      );
+      const res = await askGarageAI({
+        question: finalQuestion,
+        context_car_slug: selectedSlug,
+        history: historyPayload,
+      });
 
       const aiMessage = {
         id: Date.now() + 1,
@@ -77,16 +84,17 @@ function AIGarage() {
       if (err.response?.status === 401) {
         errorText = "Please login first.";
       } else if (err.response?.status === 403) {
-        errorText = "CSRF/auth issue. Try refreshing and logging in again.";
+        errorText = "Session or CSRF issue. Try refreshing and logging in again.";
       }
 
-      const errorMessage = {
-        id: Date.now() + 2,
-        role: "assistant",
-        content: `## Error\n${errorText}`,
-      };
-
-      setMessages((prev) => [...prev, errorMessage]);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now() + 2,
+          role: "assistant",
+          content: `## Error\n${errorText}`,
+        },
+      ]);
     } finally {
       setLoading(false);
     }
@@ -121,7 +129,7 @@ function AIGarage() {
               <PremiumSectionHeader
                 kicker="AI Powered Automotive Console"
                 title="AI Garage Assistant"
-                subtitle="Ask anything about cars, design, engines, tyres, reliability, technology, and performance. If it exists in your garage dataset, the AI uses that first. Otherwise, it falls back to broader automotive knowledge."
+                subtitle="Ask anything about cars, design, engines, tyres, reliability, technology, and performance. Grounded in your garage catalog with multi-turn context."
               />
 
               <div className="ai-garage-stats">
@@ -183,13 +191,32 @@ function AIGarage() {
               <span className="ai-panel-badge">Live AI</span>
             </div>
 
+            {cars.length > 0 && (
+              <div className="ai-context-select-wrap">
+                <label htmlFor="ai-car-scope">Car Context (Optional)</label>
+                <select
+                  id="ai-car-scope"
+                  value={selectedSlug}
+                  onChange={(e) => setSelectedSlug(e.target.value)}
+                  className="ai-context-select"
+                >
+                  <option value="">All Garage Cars / General</option>
+                  {cars.map((c) => (
+                    <option key={c.slug} value={c.slug}>
+                      {c.company} — {c.car_name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             <div className="ai-input-shell">
               <textarea
                 className="ai-garage-textarea"
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Ask something like: Tell me about Koenigsegg Jesko, compare AWD vs RWD, explain carbon ceramic brakes, or what makes Ferrari SF90 special..."
+                placeholder="Ask something like: Tell me about Koenigsegg Jesko, compare AWD vs RWD, explain carbon ceramic brakes..."
               />
 
               <div className="ai-garage-actions">
@@ -227,6 +254,7 @@ function AIGarage() {
                     type="button"
                     onClick={() => handleAsk(item)}
                     className="ai-prompt-chip"
+                    disabled={loading}
                   >
                     <ChevronRight size={14} />
                     {item}
@@ -242,7 +270,20 @@ function AIGarage() {
                 <Bot size={20} />
                 <h3>Conversation</h3>
               </div>
-              <span className="ai-thread-badge">{messages.length} Messages</span>
+              <div className="ai-thread-controls">
+                <span className="ai-thread-badge">{messages.length} Messages</span>
+                {messages.length > 0 && (
+                  <button
+                    type="button"
+                    className="ai-clear-btn"
+                    onClick={() => setMessages([])}
+                    title="Clear conversation"
+                  >
+                    <Trash2 size={14} />
+                    Clear
+                  </button>
+                )}
+              </div>
             </div>
 
             {messages.length === 0 && !loading && (

@@ -1,7 +1,7 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import axios from "axios";
+import ReactMarkdown from "react-markdown";
 import {
   Bot,
   Send,
@@ -17,21 +17,25 @@ import {
   Trophy,
   Cpu,
   User,
+  Scale,
+  Check,
+  ExternalLink,
 } from "lucide-react";
 
 import CarDetailsGallery from "../components/CarDetailsGallery";
 import FavouriteButton from "../components/FavouriteButton";
 import GalleryLightbox from "../components/GalleryLightbox";
 import TyreLoader from "../components/TyreLoader";
-import { getCsrf } from "../services/authApi";
+import { getCarBySlug } from "../services/api";
+import { askGarageAI } from "../services/aiApi";
+import { resolveImageUrl } from "../utils/resolveImageUrl";
+import { useAuth } from "../context/authContext";
 import "./CarDetails.css";
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL;
-const BACKEND_ORIGIN = API_BASE.replace("/api/cars", "");
 
 function CarDetails() {
   const navigate = useNavigate();
   const { slug } = useParams();
+  const { user, compareSlugs, toggleCompare } = useAuth();
 
   const [car, setCar] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -46,36 +50,26 @@ function CarDetails() {
 
   const chatEndRef = useRef(null);
 
-  const getImageUrl = useCallback((path) => {
-    if (!path) return "";
-    if (path.startsWith("http://") || path.startsWith("https://")) return path;
-
-    const cleanedPath = path.replace(/\\/g, "/");
-
-    if (cleanedPath.startsWith("/")) return `${BACKEND_ORIGIN}${cleanedPath}`;
-    if (cleanedPath.startsWith("media/")) return `${BACKEND_ORIGIN}/${cleanedPath}`;
-    if (cleanedPath.startsWith("data/images/")) return `${BACKEND_ORIGIN}/${cleanedPath}`;
-
-    return `${BACKEND_ORIGIN}/media/${cleanedPath}`;
-  }, []);
-
   useEffect(() => {
+    let active = true;
     setLoading(true);
+    setChatMessages([]);
 
-    axios
-      .get(`${API_BASE}/${slug}/`, {
-        withCredentials: true,
-      })
+    getCarBySlug(slug)
       .then((res) => {
-        setCar(res.data);
+        if (active) setCar(res.data);
       })
       .catch((err) => {
         console.error("Failed to fetch car details:", err);
-        setCar(null);
+        if (active) setCar(null);
       })
       .finally(() => {
-        setLoading(false);
+        if (active) setLoading(false);
       });
+
+    return () => {
+      active = false;
+    };
   }, [slug]);
 
   useEffect(() => {
@@ -108,11 +102,11 @@ function CarDetails() {
 
   const galleryImages = useMemo(() => {
     if (Array.isArray(car?.gallery) && car.gallery.length > 0) {
-      return car.gallery.map(getImageUrl);
+      return car.gallery.map(resolveImageUrl);
     }
-    if (car?.image) return [getImageUrl(car.image)];
+    if (car?.image) return [resolveImageUrl(car.image)];
     return [];
-  }, [car, getImageUrl]);
+  }, [car]);
 
   const openLightbox = useCallback((index) => {
     setCurrentImageIndex(index);
@@ -125,7 +119,12 @@ function CarDetails() {
 
   const handleAskAI = async (presetQuestion = "") => {
     const finalQuestion = (presetQuestion || question).trim();
-    if (!finalQuestion || !car?.slug) return;
+    if (!finalQuestion || !car?.slug || aiLoading) return;
+
+    const historyPayload = chatMessages.slice(-6).map((m) => ({
+      role: m.role,
+      content: m.content,
+    }));
 
     const userMessage = {
       id: Date.now(),
@@ -138,22 +137,11 @@ function CarDetails() {
 
     try {
       setAiLoading(true);
-
-      const csrfToken = await getCsrf();
-
-      const res = await axios.post(
-        `${BACKEND_ORIGIN}/api/ai/garage/`,
-        {
-          question: finalQuestion,
-          context_car_slug: car.slug,
-        },
-        {
-          withCredentials: true,
-          headers: {
-            "X-CSRFToken": csrfToken,
-          },
-        }
-      );
+      const res = await askGarageAI({
+        question: finalQuestion,
+        context_car_slug: car.slug,
+        history: historyPayload,
+      });
 
       const assistantMessage = {
         id: Date.now() + 1,
@@ -165,17 +153,16 @@ function CarDetails() {
     } catch (err) {
       console.error("AI request failed:", err.response?.data || err);
 
-      let message =
-        "Something went wrong while contacting the AI assistant.";
-
+      let message = "Something went wrong while contacting the AI assistant.";
       const status = err.response?.status;
       const detail = err.response?.data?.detail;
 
       if (
         status === 401 ||
+        status === 403 ||
         detail === "Authentication credentials were not provided."
       ) {
-        message = "Please login first to use the AI assistant on this device.";
+        message = "Please login first to use the AI assistant.";
       } else {
         message =
           err.response?.data?.error ||
@@ -183,15 +170,23 @@ function CarDetails() {
           message;
       }
 
-      const errorMessage = {
-        id: Date.now() + 2,
-        role: "assistant",
-        content: message,
-      };
-
-      setChatMessages((prev) => [...prev, errorMessage]);
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now() + 2,
+          role: "assistant",
+          content: message,
+        },
+      ]);
     } finally {
       setAiLoading(false);
+    }
+  };
+
+  const handleChatKeyDown = (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleAskAI();
     }
   };
 
@@ -202,71 +197,59 @@ function CarDetails() {
     `Explain the engine character of ${car?.car_name || "this car"}.`,
   ];
 
-  const buildOverview = (c) => {
-    if (!c) return "";
+  const getOverviewText = (c) => {
+    const wikiOverview = c?.wiki_details?.sections?.overview;
+    if (wikiOverview && c?.wiki_details?.fetched) {
+      return wikiOverview;
+    }
     return [
-      `${c.car_name} from ${c.company} sits in your garage as a machine built around presence, speed, and identity.`,
-      `With ${c.engine || "its powertrain"}, ${c.horsepower || "strong output"}, and a claimed top speed of ${c.top_speed || "high performance"}, it positions itself as more than simple transport.`,
-      `This machine combines performance, design attitude, and strong road presence into a richer enthusiast experience.`,
+      `${c.car_name} from ${c.company} delivers ${c.horsepower || "strong output"} with a ${c.engine || "performance"} powertrain and a claimed top speed of ${c.top_speed || "high velocity"}.`,
+      `Built around presence, engineering poise, and enthusiast engagement.`,
     ].join(" ");
   };
 
-  const buildStory = (c) => {
-    if (!c) return "";
-    return [
-      `${c.car_name} works as a statement car in the lineup of ${c.company}.`,
-      `It communicates ambition through speed, design language, engineering confidence, and emotional road presence.`,
-      `For enthusiasts, the appeal comes from the full experience, not just the headline numbers.`,
-    ].join(" ");
+  const getStoryText = (c) => {
+    if (c?.story) return c.story;
+    return `${c.car_name} stands as a statement machine in the ${c.company} lineup, balancing performance ambition with signature brand character.`;
   };
 
-  const buildDesignNotes = (c) => {
-    if (!c) return "";
-    return [
-      `The visual language of ${c.car_name} is built around stance, airflow, and emotional impact.`,
-      `Its shape is not only cosmetic. Proportions, sculpted surfaces, and silhouette all contribute to cooling, aero behavior, and identity.`,
-      `That gives the car a dramatic premium feel even when standing still.`,
-    ].join(" ");
+  const getDesignText = (c) => {
+    if (c?.design_notes) return c.design_notes;
+    return `The visual language of ${c.car_name} balances aerodynamic efficiency, cooling, and road presence.`;
   };
 
-  const buildHistory = (c) => {
-    if (!c) return "";
-    return [
-      `${c.car_name} should be viewed in the broader context of ${c.company}'s brand identity.`,
-      `Cars like this often serve as halo products or flagship statements that help define how the brand is remembered.`,
-      `Its relevance comes from the way it captures the engineering priorities and design ambition of its era.`,
-    ].join(" ");
+  const getHeritageText = (c) => {
+    const wikiHistory = c?.wiki_details?.sections?.history;
+    if (wikiHistory) return wikiHistory;
+    const mfr = c?.manufacturer_details;
+    if (mfr?.manufacturer) {
+      return `Engineered by ${mfr.manufacturer}${mfr.country_of_origin ? ` in ${mfr.country_of_origin}` : ""}${mfr.division ? ` (${mfr.division})` : ""}.`;
+    }
+    return `${c.car_name} reflects ${c.company}'s engineering priorities and design heritage.`;
   };
 
-  const buildEngineering = (c) => {
-    if (!c) return "";
-    return [
-      `From a technical angle, ${c.car_name} is defined by ${c.engine || "its engine layout"}, ${c.torque || "strong torque delivery"}, and a power figure of ${c.horsepower || "competitive output"}.`,
-      `Its ${c.performance_0_100 || "acceleration profile"} suggests a car engineered for urgency, control, and drama.`,
-      `The real engineering interest lies in how this performance is delivered on the road.`,
-    ].join(" ");
+  const getEngineeringText = (c) => {
+    const wikiPerf = c?.wiki_details?.sections?.performance;
+    const extraCapacity = c?.cc_battery_capacity ? ` (${c.cc_battery_capacity})` : "";
+    if (wikiPerf) {
+      return `${wikiPerf} Powertrain configuration: ${c.engine || "N/A"}${extraCapacity}, accelerating 0–100 km/h in ${c.performance_0_100 || "N/A"}.`;
+    }
+    return `Powered by a ${c.engine || "performance"}${extraCapacity} unit producing ${c.horsepower || "N/A"} and ${c.torque || "N/A"}, reaching 0–100 km/h in ${c.performance_0_100 || "N/A"}.`;
   };
 
-  const buildExtraDetails = (c) => {
-    if (!c) return "";
-    return [
-      `${c.car_name} also stands out as an ownership proposition.`,
-      `Its ${c.fuel_type || "power source"}, ${c.seats || "seating layout"}, and segment positioning shape whether it feels practical, aspirational, or both.`,
-      `That makes it ideal for deeper comparison and AI-based discussion within MotoE Garage.`,
-    ].join(" ");
+  const getExtraText = (c) => {
+    const wikiExtra = c?.wiki_details?.sections?.extra;
+    if (wikiExtra) return wikiExtra;
+    return `Positioned at ${c.price || "N/A"} with a ${c.seats || "N/A"}-seat layout and ${c.fuel_type || "performance"} powertrain.`;
   };
 
-  const buildFunFacts = (c) => {
+  const getFunFacts = (c) => {
     const facts = Array.isArray(c?.fun_facts) ? c.fun_facts : [];
-    const generatedFacts = [
+    if (facts.length) return facts;
+    return [
       `${c?.car_name || "This car"} combines strong visual identity with enthusiast-focused performance.`,
-      `${c?.company || "The manufacturer"} uses machines like this to shape perception around prestige and engineering confidence.`,
-      `${c?.horsepower || "Its output"} and ${c?.top_speed || "its speed potential"} make it one of the more memorable entries in the collection.`,
-      `${c?.engine || "Its mechanical layout"} plays a major role in how enthusiasts discuss its character.`,
-      `${c?.car_name || "This machine"} is interesting not only for its numbers, but for its full design and ownership story.`,
+      `${c?.horsepower || "Its output"} and ${c?.top_speed || "its speed potential"} make it a standout in the collection.`,
     ];
-
-    return [...facts, ...generatedFacts].slice(0, 6);
   };
 
   if (loading) {
@@ -285,13 +268,15 @@ function CarDetails() {
     );
   }
 
-  const overviewText = buildOverview(car);
-  const storyText = buildStory(car);
-  const designText = buildDesignNotes(car);
-  const historyText = buildHistory(car);
-  const engineeringText = buildEngineering(car);
-  const extraText = buildExtraDetails(car);
-  const funFacts = buildFunFacts(car);
+  const isCompared = compareSlugs.includes(car.slug);
+  const overviewText = getOverviewText(car);
+  const storyText = getStoryText(car);
+  const designText = getDesignText(car);
+  const historyText = getHeritageText(car);
+  const engineeringText = getEngineeringText(car);
+  const extraText = getExtraText(car);
+  const funFacts = getFunFacts(car);
+  const mfr = car.manufacturer_details || {};
 
   return (
     <div className="car-details-page">
@@ -323,7 +308,10 @@ function CarDetails() {
           <div className="garage-hero-content">
             <div className="garage-top-row">
               <div className="garage-brand-block">
-                <p className="garage-brand">{car.company || "Unknown Brand"}</p>
+                <p className="garage-brand">
+                  {car.company || "Unknown Brand"}
+                  {mfr.country_of_origin ? ` • ${mfr.country_of_origin}` : ""}
+                </p>
                 <h1 className="garage-title-main">{car.car_name || "Unknown Car"}</h1>
               </div>
 
@@ -333,14 +321,18 @@ function CarDetails() {
             </div>
 
             <p className="garage-subtitle">
-              A racing-garage presentation of design, engineering, and machine character.
+              {mfr.division ||
+                "A racing-garage presentation of design, engineering, and machine character."}
             </p>
 
             <div className="garage-meta-row">
               <span className="garage-price">{car.price || "N/A"}</span>
               <span className="garage-chip">{car.fuel_type || "Unknown Fuel"}</span>
               <span className="garage-chip">{car.seats || "N/A"} Seats</span>
-              <span className="garage-chip">{car.engine || "N/A"} Engine</span>
+              <span className="garage-chip">
+                {car.engine || "N/A"}
+                {car.cc_battery_capacity ? ` • ${car.cc_battery_capacity}` : ""}
+              </span>
             </div>
 
             <div className="garage-grid">
@@ -376,19 +368,51 @@ function CarDetails() {
 
               <div className="garage-stat">
                 <Cpu size={18} />
-                <span>Engine</span>
-                <strong>{car.engine || "N/A"}</strong>
+                <span>Displacement / Pack</span>
+                <strong>{car.cc_battery_capacity || car.engine || "N/A"}</strong>
               </div>
             </div>
 
-            <button
-              type="button"
-              className="garage-ai-btn"
-              onClick={() => setShowAI(true)}
-            >
-              <Bot size={18} />
-              Ask AI About This Car
-            </button>
+            <div className="garage-action-row">
+              <button
+                type="button"
+                className="garage-ai-btn"
+                onClick={() => {
+                  if (!user) {
+                    navigate("/login", {
+                      state: {
+                        from: `/cars/${car.slug}`,
+                        reason: `Please sign in to ask AI about ${car.car_name}.`,
+                      },
+                    });
+                    return;
+                  }
+                  setShowAI(true);
+                }}
+              >
+                <Bot size={18} />
+                Ask AI About This Car
+              </button>
+
+              <button
+                type="button"
+                className={`garage-compare-btn ${isCompared ? "is-active" : ""}`}
+                onClick={() => toggleCompare(car.slug)}
+              >
+                {isCompared ? <Check size={17} /> : <Scale size={17} />}
+                {isCompared ? "In Compare Tray" : "Add to Compare"}
+              </button>
+
+              {isCompared && (
+                <button
+                  type="button"
+                  className="garage-compare-go-btn"
+                  onClick={() => navigate("/compare")}
+                >
+                  Open Compare
+                </button>
+              )}
+            </div>
           </div>
         </motion.section>
 
@@ -400,6 +424,16 @@ function CarDetails() {
                 Overview
               </h2>
               <p>{overviewText}</p>
+              {car.wiki_details?.source_url && (
+                <a
+                  href={car.wiki_details.source_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="garage-wiki-link"
+                >
+                  Read full Wikipedia entry <ExternalLink size={14} />
+                </a>
+              )}
             </section>
 
             <section className="garage-panel">
@@ -438,7 +472,7 @@ function CarDetails() {
             <section className="garage-panel">
               <h2>
                 <Trophy size={18} />
-                Heritage
+                Heritage & Manufacturer
               </h2>
               <p>{historyText}</p>
             </section>
@@ -454,7 +488,7 @@ function CarDetails() {
             <section className="garage-panel">
               <h2>
                 <User size={18} />
-                Ownership Perspective
+                Ownership & Positioning
               </h2>
               <p>{extraText}</p>
             </section>
@@ -498,7 +532,7 @@ function CarDetails() {
                   Back
                 </button>
 
-                <h3>AI Garage Assistant</h3>
+                <h3>AI Garage Assistant — {car.car_name}</h3>
 
                 <button
                   type="button"
@@ -543,7 +577,13 @@ function CarDetails() {
                           : "garage-chat-bubble--assistant"
                       }`}
                     >
-                      {message.content}
+                      {message.role === "user" ? (
+                        message.content
+                      ) : (
+                        <div className="garage-chat-markdown">
+                          <ReactMarkdown>{message.content}</ReactMarkdown>
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -580,9 +620,10 @@ function CarDetails() {
 
               <div className="garage-ai-inputbar">
                 <textarea
-                  placeholder="Ask anything about this car..."
+                  placeholder="Ask anything about this car... (Enter to send)"
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
+                  onKeyDown={handleChatKeyDown}
                 />
 
                 <button type="button" onClick={() => handleAskAI()} disabled={aiLoading}>

@@ -5,11 +5,58 @@ def clamp(value, minimum=0, maximum=10):
     return max(minimum, min(maximum, round(value, 1)))
 
 
+def _safe_int(value, default=None):
+    if value is None or value == "":
+        return default
+    try:
+        return int(float(value))
+    except (TypeError, ValueError):
+        return default
+
+
+def validate_used_car_input(data):
+    if not isinstance(data, dict):
+        return "Invalid request payload."
+
+    brand = str(data.get("brand") or "").strip()
+    model = str(data.get("model") or "").strip()
+    if not brand and not model:
+        return "Please enter at least the vehicle brand or model."
+
+    current_year = datetime.now().year
+    raw_year = data.get("year")
+    if raw_year not in (None, ""):
+        year = _safe_int(raw_year)
+        if year is None or year < 1980 or year > current_year + 1:
+            return f"Year must be between 1980 and {current_year + 1}."
+
+    raw_km = data.get("kilometers_driven")
+    if raw_km not in (None, ""):
+        km = _safe_int(raw_km)
+        if km is None or km < 0 or km > 2000000:
+            return "Kilometers driven must be a valid non-negative number."
+
+    raw_price = data.get("asking_price")
+    if raw_price not in (None, ""):
+        price = _safe_int(raw_price)
+        if price is None or price < 0:
+            return "Asking price must be a non-negative number."
+
+    raw_owners = data.get("owner_count")
+    if raw_owners not in (None, ""):
+        owners = _safe_int(raw_owners)
+        if owners is None or owners < 1 or owners > 15:
+            return "Owner count must be between 1 and 15."
+
+    return None
+
+
 def compute_age(year):
     current_year = datetime.now().year
-    if not year:
+    parsed = _safe_int(year)
+    if parsed is None:
         return None
-    return max(0, current_year - int(year))
+    return max(0, current_year - parsed)
 
 
 def score_age(year):
@@ -32,7 +79,7 @@ def score_age(year):
 
 
 def score_mileage(km, year):
-    if not km:
+    if not km or km <= 0:
         return 6.0
 
     age = compute_age(year)
@@ -62,8 +109,8 @@ def score_mileage(km, year):
 
 
 def score_owner_count(owner_count):
-    owner_count = int(owner_count or 1)
-    if owner_count == 1:
+    owner_count = _safe_int(owner_count, 1)
+    if owner_count <= 1:
         return 9.0
     if owner_count == 2:
         return 7.0
@@ -76,9 +123,9 @@ def score_service_history(service_history):
     text = (service_history or "").strip().lower()
     if not text:
         return 4.8
-    if "complete" in text or "full" in text or "authorized" in text:
+    if "complete" in text or "full" in text or "authorized" in text or "dealer" in text:
         return 8.8
-    if "partial" in text or "some" in text:
+    if "partial" in text or "some" in text or "local" in text:
         return 6.3
     return 5.8
 
@@ -145,7 +192,7 @@ def score_price_value(asking_price, year, km, owner_count, accident_history):
 
 
 def estimate_fair_price_range(data, scores):
-    asking_price = int(data.get("asking_price") or 0)
+    asking_price = _safe_int(data.get("asking_price"), 0)
 
     if asking_price <= 0:
         return {"low": 0, "high": 0}, 0
@@ -190,15 +237,18 @@ def estimate_fair_price_range(data, scores):
 def build_red_flags(data, scores):
     red_flags = []
 
-    if int(data.get("owner_count") or 1) >= 3:
+    if _safe_int(data.get("owner_count"), 1) >= 3:
         red_flags.append("Higher owner count reduces resale confidence and often hints at inconsistent long-term care.")
 
-    if (data.get("accident_history") or "").lower() == "major":
+    accident = (data.get("accident_history") or "").lower()
+    if accident == "major":
         red_flags.append("Major accident history is a serious structural and resale risk.")
-    elif (data.get("accident_history") or "").lower() == "minor":
+    elif accident == "minor":
         red_flags.append("Minor accident history should be verified carefully for repair quality.")
+    elif accident == "unknown":
+        red_flags.append("Accident history is marked unknown — verify insurance claim records and panel paint thickness.")
 
-    if int(data.get("kilometers_driven") or 0) >= 100000:
+    if _safe_int(data.get("kilometers_driven"), 0) >= 100000:
         red_flags.append("High mileage raises the chance of suspension, clutch, gearbox, and engine wear.")
 
     if (data.get("insurance_status") or "").lower() == "expired":
@@ -211,8 +261,13 @@ def build_red_flags(data, scores):
     if not service_history:
         red_flags.append("Missing or unclear service history reduces confidence in maintenance quality.")
 
-    if not red_flags:
-        red_flags.append("No major red flags from the submitted data, but physical inspection is still essential.")
+    notes = (data.get("condition_notes") or "").lower()
+    severe_notes = ["flood", "water damage", "chassis", "rust", "smoke", "overheat", "transmission slip", "airbag"]
+    found_notes = [kw for kw in severe_notes if kw in notes]
+    if found_notes:
+        red_flags.append(
+            f"Condition notes mention potential concern areas ({', '.join(found_notes)}) requiring specialist verification."
+        )
 
     return red_flags
 
@@ -226,14 +281,21 @@ def build_inspection_checklist(data):
         "Verify service records, insurance papers, RC details, and ownership transfer history.",
     ]
 
-    if (data.get("fuel_type") or "").lower() == "diesel":
-        checklist.append("Inspect turbo response, injector health, and diesel smoke levels.")
+    fuel = (data.get("fuel_type") or "").lower()
+    if fuel == "diesel":
+        checklist.append("Inspect turbo response, injector health, DPF/EGR condition, and diesel smoke levels.")
+    elif fuel == "electric":
+        checklist.append("Request a battery State of Health (SoH) report, fast-charging behavior, and thermal cooling check.")
+    elif fuel == "hybrid":
+        checklist.append("Verify hybrid battery health diagnostics and regenerative braking transition smoothness.")
+    elif fuel == "cng":
+        checklist.append("Check CNG cylinder hydro-test validity, RC endorsement, and valve/injector tuning.")
 
     if (data.get("transmission") or "").lower() in {"automatic", "cvt", "dct"}:
-        checklist.append("Check transmission smoothness, hesitation, and service history for gearbox maintenance.")
+        checklist.append("Check transmission smoothness, hesitation, creep behavior, and gearbox fluid service history.")
 
-    if (data.get("accident_history") or "").lower() in {"minor", "major"}:
-        checklist.append("Get the underbody and structural members inspected by a trusted workshop.")
+    if (data.get("accident_history") or "").lower() in {"minor", "major", "unknown"}:
+        checklist.append("Get the underbody, apron, and structural members inspected on a lift at a trusted workshop.")
 
     return checklist
 
@@ -241,10 +303,10 @@ def build_inspection_checklist(data):
 def build_recommendation(overall_score, red_flags):
     severe_flag = any(
         phrase in " ".join(red_flags).lower()
-        for phrase in ["major accident", "structural", "serious"]
+        for phrase in ["major accident", "structural", "serious", "flood", "water damage", "chassis"]
     )
 
-    if severe_flag and overall_score < 6:
+    if severe_flag and overall_score < 6.5:
         return "avoid"
 
     if overall_score >= 8.0:
@@ -257,22 +319,25 @@ def build_recommendation(overall_score, red_flags):
 
 
 def score_used_car(data):
+    year = _safe_int(data.get("year"))
+    km = _safe_int(data.get("kilometers_driven"), 0)
+    owners = _safe_int(data.get("owner_count"), 1)
+    asking_price = _safe_int(data.get("asking_price"), 0)
+    age = compute_age(year)
+
     scores = {
-        "age_condition": score_age(data.get("year")),
-        "mileage_health": score_mileage(
-            int(data.get("kilometers_driven") or 0),
-            data.get("year"),
-        ),
-        "ownership_history": score_owner_count(data.get("owner_count")),
+        "age_condition": score_age(year),
+        "mileage_health": score_mileage(km, year),
+        "ownership_history": score_owner_count(owners),
         "service_history": score_service_history(data.get("service_history")),
         "accident_risk": score_accident_history(data.get("accident_history")),
         "tyre_condition": score_tyre_condition(data.get("tyre_condition")),
         "insurance_status": score_insurance_status(data.get("insurance_status")),
         "price_value": score_price_value(
-            int(data.get("asking_price") or 0),
-            data.get("year"),
-            int(data.get("kilometers_driven") or 0),
-            int(data.get("owner_count") or 1),
+            asking_price,
+            year,
+            km,
+            owners,
             data.get("accident_history"),
         ),
     }
@@ -295,6 +360,8 @@ def score_used_car(data):
     inspection_checklist = build_inspection_checklist(data)
     recommendation = build_recommendation(overall_score, red_flags)
 
+    avg_km_per_year = round(km / max(age or 1, 1)) if km > 0 else 0
+
     return {
         "recommendation": recommendation,
         "overall_score": overall_score,
@@ -303,4 +370,8 @@ def score_used_car(data):
         "not_worth_above": not_worth_above,
         "red_flags": red_flags,
         "inspection_checklist": inspection_checklist,
+        "summary_metrics": {
+            "vehicle_age_years": age,
+            "avg_km_per_year": avg_km_per_year,
+        },
     }

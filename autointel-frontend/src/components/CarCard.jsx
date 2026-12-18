@@ -1,12 +1,15 @@
 import { useNavigate } from "react-router-dom";
-import { Gauge, Zap, Fuel, TimerReset } from "lucide-react";
+import { Gauge, Zap, Fuel, TimerReset, Scale, Check } from "lucide-react";
 import FavouriteButton from "./FavouriteButton";
 import { resolveImageUrl } from "../utils/resolveImageUrl";
+import { useAuth } from "../context/authContext";
 import "./CarCard.css";
 
 function CarCard({ car }) {
   const navigate = useNavigate();
+  const { compareSlugs, toggleCompare } = useAuth();
   const imageSrc = resolveImageUrl(car.image);
+  const isCompared = compareSlugs.includes(car.slug);
 
   const goToDetails = () => {
     sessionStorage.setItem("homeScrollY", String(window.scrollY));
@@ -125,7 +128,7 @@ function CarCard({ car }) {
           </div>
         </div>
 
-        <div className="race-card__footer">
+        <div className="race-card__footer race-card__footer--split">
           <button
             type="button"
             className="race-card__button"
@@ -135,6 +138,25 @@ function CarCard({ car }) {
             }}
           >
             View Details
+          </button>
+
+          <button
+            type="button"
+            className={`race-card__compare-btn ${isCompared ? "is-active" : ""}`}
+            title={
+              isCompared
+                ? "Remove from Compare"
+                : compareSlugs.length >= 3
+                ? "Compare tray full (max 3 cars)"
+                : "Add to Compare"
+            }
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleCompare(car.slug);
+            }}
+          >
+            {isCompared ? <Check size={15} /> : <Scale size={15} />}
+            <span>{isCompared ? "Added" : "Compare"}</span>
           </button>
         </div>
       </div>

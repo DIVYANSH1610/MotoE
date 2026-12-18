@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { ShieldCheck, Sparkles, UserPlus, ArrowRight } from "lucide-react";
-import { getCsrf, registerUser } from "../services/authApi";
+import { registerUser } from "../services/authApi";
+import { useAuth } from "../context/authContext";
 import "./Auth.css";
 
 function Register() {
   const navigate = useNavigate();
+  const { refreshSession } = useAuth();
+
   const [form, setForm] = useState({
     username: "",
     email: "",
@@ -28,9 +31,9 @@ function Register() {
     setLoading(true);
 
     try {
-      await getCsrf();
       await registerUser(form);
-      navigate("/");
+      await refreshSession();
+      navigate("/", { replace: true });
     } catch (err) {
       setError(err.response?.data?.error || "Registration failed.");
     } finally {
@@ -73,8 +76,8 @@ function Register() {
             <div className="auth-feature-item">
               <Sparkles size={18} />
               <div>
-                <strong>Scalable foundation</strong>
-                <span>Ready for favorites, reviews, personal garage tools, and more.</span>
+                <strong>Smart Garage</strong>
+                <span>Save favourites, compare machines, and consult AI advisors.</span>
               </div>
             </div>
           </div>
@@ -96,6 +99,7 @@ function Register() {
                 placeholder="Choose a username"
                 value={form.username}
                 onChange={handleChange}
+                required
               />
             </div>
 
@@ -107,6 +111,7 @@ function Register() {
                 placeholder="Enter your email"
                 value={form.email}
                 onChange={handleChange}
+                required
               />
             </div>
 
@@ -115,9 +120,10 @@ function Register() {
               <input
                 name="password"
                 type="password"
-                placeholder="Create a password"
+                placeholder="Create a password (min 8 chars)"
                 value={form.password}
                 onChange={handleChange}
+                required
               />
             </div>
 
@@ -129,6 +135,7 @@ function Register() {
                 placeholder="Confirm your password"
                 value={form.confirm_password}
                 onChange={handleChange}
+                required
               />
             </div>
 

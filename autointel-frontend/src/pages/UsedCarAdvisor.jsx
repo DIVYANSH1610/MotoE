@@ -15,6 +15,59 @@ import GlassCard from "../components/GlassCard";
 import { getUsedCarAdvice } from "../services/aiApi";
 import "./UsedCarAdvisor.css";
 
+const SAMPLE_PRESETS = [
+  {
+    label: "2021 Honda City VX",
+    data: {
+      car_type: "sedan",
+      brand: "Honda",
+      model: "City",
+      variant: "VX CVT",
+      year: "2021",
+      fuel_type: "petrol",
+      transmission: "cvt",
+      kilometers_driven: "28000",
+      owner_count: 1,
+      asking_price: "975000",
+      service_history: "Complete authorized dealer service records",
+      accident_history: "none",
+      tyre_condition: "good",
+      insurance_status: "comprehensive",
+      city: "Pune",
+      seats: 5,
+      condition_notes: "Well maintained single owner city car",
+    },
+  },
+  {
+    label: "2017 Creta Diesel (High KM)",
+    data: {
+      car_type: "suv",
+      brand: "Hyundai",
+      model: "Creta",
+      variant: "1.6 SX",
+      year: "2017",
+      fuel_type: "diesel",
+      transmission: "manual",
+      kilometers_driven: "118000",
+      owner_count: 3,
+      asking_price: "680000",
+      service_history: "Partial local workshop bills",
+      accident_history: "minor",
+      tyre_condition: "needs replacement",
+      insurance_status: "third-party",
+      city: "Delhi",
+      seats: 5,
+      condition_notes: "Left fender repainted, slight clutch hardness",
+    },
+  },
+];
+
+function formatInr(amount) {
+  const num = Number(amount || 0);
+  if (!Number.isFinite(num)) return "0";
+  return num.toLocaleString("en-IN");
+}
+
 function UsedCarAdvisor() {
   const [formData, setFormData] = useState({
     car_type: "sedan",
@@ -37,6 +90,7 @@ function UsedCarAdvisor() {
   });
 
   const [result, setResult] = useState(null);
+  const [errorMsg, setErrorMsg] = useState("");
   const [loading, setLoading] = useState(false);
 
   const updateField = (key, value) => {
@@ -46,8 +100,19 @@ function UsedCarAdvisor() {
     }));
   };
 
+  const applyPreset = (presetData) => {
+    setErrorMsg("");
+    setFormData(presetData);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setErrorMsg("");
+
+    if (!formData.brand.trim() && !formData.model.trim()) {
+      setErrorMsg("Please enter at least the vehicle brand or model.");
+      return;
+    }
 
     try {
       setLoading(true);
@@ -65,11 +130,19 @@ function UsedCarAdvisor() {
       };
 
       const res = await getUsedCarAdvice(payload);
-      console.log("Used car advisor response:", res.data);
       setResult(res.data);
     } catch (error) {
       console.error(error);
-      alert("Failed to generate used car advice.");
+      const status = error.response?.status;
+      if (status === 401 || status === 403) {
+        setErrorMsg("Please sign in to run the Used Car Buying Advisor.");
+      } else {
+        setErrorMsg(
+          error.response?.data?.error ||
+            error.response?.data?.detail ||
+            "Failed to generate used car advice."
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -147,15 +220,29 @@ function UsedCarAdvisor() {
               <span className="used-panel-badge">AI Form</span>
             </div>
 
+            <div className="used-presets-bar">
+              <span>Quick test presets:</span>
+              {SAMPLE_PRESETS.map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  className="used-preset-chip"
+                  onClick={() => applyPreset(preset.data)}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+
             <form className="used-car-form" onSubmit={handleSubmit}>
               <div className="used-form-grid">
                 <input
-                  placeholder="Brand"
+                  placeholder="Brand *"
                   value={formData.brand}
                   onChange={(e) => updateField("brand", e.target.value)}
                 />
                 <input
-                  placeholder="Model"
+                  placeholder="Model *"
                   value={formData.model}
                   onChange={(e) => updateField("model", e.target.value)}
                 />
@@ -165,20 +252,24 @@ function UsedCarAdvisor() {
                   onChange={(e) => updateField("variant", e.target.value)}
                 />
                 <input
-                  placeholder="Year"
+                  placeholder="Year (e.g. 2021)"
                   type="number"
+                  min="1980"
+                  max={new Date().getFullYear() + 1}
                   value={formData.year}
                   onChange={(e) => updateField("year", e.target.value)}
                 />
                 <input
                   placeholder="Kilometers Driven"
                   type="number"
+                  min="0"
                   value={formData.kilometers_driven}
                   onChange={(e) => updateField("kilometers_driven", e.target.value)}
                 />
                 <input
-                  placeholder="Asking Price"
+                  placeholder="Asking Price (INR)"
                   type="number"
+                  min="0"
                   value={formData.asking_price}
                   onChange={(e) => updateField("asking_price", e.target.value)}
                 />
@@ -264,22 +355,26 @@ function UsedCarAdvisor() {
                 <input
                   placeholder="Seats"
                   type="number"
+                  min="2"
+                  max="12"
                   value={formData.seats}
                   onChange={(e) => updateField("seats", e.target.value)}
                 />
               </div>
 
               <textarea
-                placeholder="Service history details"
+                placeholder="Service history details (e.g. Complete authorized service record)"
                 value={formData.service_history}
                 onChange={(e) => updateField("service_history", e.target.value)}
               />
 
               <textarea
-                placeholder="Condition notes"
+                placeholder="Condition notes (e.g. repainted panels, clutch feel, noises)"
                 value={formData.condition_notes}
                 onChange={(e) => updateField("condition_notes", e.target.value)}
               />
+
+              {errorMsg && <div className="used-error-banner">{errorMsg}</div>}
 
               <button type="submit" className="used-car-submit" disabled={loading}>
                 {loading ? "Analyzing..." : "Get AI Advice"}
@@ -293,7 +388,9 @@ function UsedCarAdvisor() {
                 <ShieldCheck size={20} />
                 <h3>AI Report</h3>
               </div>
-              <span className="used-panel-badge">Race Garage Theme</span>
+              <span className="used-panel-badge">
+                {result?.ai_fallback ? "Deterministic Mode" : "Race Garage Theme"}
+              </span>
             </div>
 
             {!result && !loading && (
@@ -323,6 +420,24 @@ function UsedCarAdvisor() {
                   </div>
                 </div>
 
+                {result.summary_metrics && (
+                  <div className="used-metrics-strip">
+                    {result.summary_metrics.vehicle_age_years !== null && (
+                      <span>
+                        Age: <strong>{result.summary_metrics.vehicle_age_years} yrs</strong>
+                      </span>
+                    )}
+                    {result.summary_metrics.avg_km_per_year > 0 && (
+                      <span>
+                        Avg Usage:{" "}
+                        <strong>
+                          {formatInr(result.summary_metrics.avg_km_per_year)} km/yr
+                        </strong>
+                      </span>
+                    )}
+                  </div>
+                )}
+
                 <div className="used-score-grid">
                   {Object.entries(result.scores || {}).map(([key, value]) => (
                     <div key={key} className="used-score-card">
@@ -338,7 +453,8 @@ function UsedCarAdvisor() {
                     <div>
                       <span>Fair Price Range</span>
                       <strong>
-                        ₹{result.fair_price_range.low} - ₹{result.fair_price_range.high}
+                        ₹{formatInr(result.fair_price_range.low)} - ₹
+                        {formatInr(result.fair_price_range.high)}
                       </strong>
                     </div>
                   </div>
@@ -347,7 +463,7 @@ function UsedCarAdvisor() {
                     <AlertTriangle size={18} />
                     <div>
                       <span>Not Worth Above</span>
-                      <strong>₹{result.not_worth_above}</strong>
+                      <strong>₹{formatInr(result.not_worth_above)}</strong>
                     </div>
                   </div>
                 </div>

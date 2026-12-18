@@ -218,6 +218,20 @@
   font-weight: 600;
 }
 
+.auth-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 122, 0, 0.14);
+  border: 1px solid rgba(255, 122, 0, 0.32);
+  color: #ffd0a0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
 .auth-submit-btn {
   min-height: 52px;
   padding: 0 20px;

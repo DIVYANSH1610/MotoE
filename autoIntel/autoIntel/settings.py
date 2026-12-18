@@ -23,6 +23,7 @@ ALLOWED_HOSTS = [
     "127.0.0.1",
     "localhost",
     ".onrender.com",
+    "testserver",
 ]
 
 # --------------------------------------------------
@@ -148,30 +149,47 @@ REST_FRAMEWORK = {
 }
 
 # --------------------------------------------------
+# Cache
+# --------------------------------------------------
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "autointel-cache",
+    }
+}
+
+# --------------------------------------------------
 # CORS / CSRF CONFIG (CRITICAL)
 # --------------------------------------------------
 CORS_ALLOW_CREDENTIALS = True
+
+_extra_origin = os.environ.get("FRONTEND_URL", "").strip().rstrip("/")
 
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
     "https://moto-e.vercel.app",
-]
+] + ([_extra_origin] if _extra_origin else [])
 
 CSRF_TRUSTED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
     "https://moto-e.vercel.app",
-]
+] + ([_extra_origin] if _extra_origin else [])
 
 # --------------------------------------------------
-# COOKIE SETTINGS (CRITICAL FOR AUTH)
+# COOKIE SETTINGS (ADAPTS FOR LOCAL DEV VS PROD HTTPS)
 # --------------------------------------------------
-SESSION_COOKIE_SAMESITE = "None"
-CSRF_COOKIE_SAMESITE = "None"
-
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
+if DEBUG:
+    SESSION_COOKIE_SAMESITE = "Lax"
+    CSRF_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_SECURE = False
+    CSRF_COOKIE_SECURE = False
+else:
+    SESSION_COOKIE_SAMESITE = "None"
+    CSRF_COOKIE_SAMESITE = "None"
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 # allow frontend JS to read CSRF token
 CSRF_COOKIE_HTTPONLY = False

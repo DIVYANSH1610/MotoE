@@ -1,7 +1,16 @@
-const BACKEND_URL = (import.meta.env.VITE_BACKEND_URL || "").replace(/\/+$/, "");
+import { BACKEND_ROOT } from "../config/env";
+
+const USE_LOCAL_MEDIA = import.meta.env.VITE_USE_LOCAL_MEDIA === "true";
 
 export function resolveImageUrl(imagePath) {
   if (!imagePath) return "";
+
+  if (
+    USE_LOCAL_MEDIA &&
+    imagePath.startsWith("https://motoe.onrender.com/media/")
+  ) {
+    return imagePath.replace("https://motoe.onrender.com", BACKEND_ROOT);
+  }
 
   if (
     imagePath.startsWith("http://") ||
@@ -13,10 +22,14 @@ export function resolveImageUrl(imagePath) {
 
   const cleanedPath = imagePath.replace(/\\/g, "/").replace(/^\/+/, "");
 
-  if (!BACKEND_URL) return "";
+  if (!BACKEND_ROOT) return "";
 
   if (cleanedPath.startsWith("media/")) {
-    return `${BACKEND_URL}/${cleanedPath}`;
+    return `${BACKEND_ROOT}/${cleanedPath}`;
+  }
+
+  if (cleanedPath.startsWith("data/images/")) {
+    return `${BACKEND_ROOT}/media/images/${cleanedPath.slice("data/images/".length)}`;
   }
 
   if (
@@ -26,8 +39,8 @@ export function resolveImageUrl(imagePath) {
     cleanedPath.endsWith(".webp") ||
     cleanedPath.endsWith(".avif")
   ) {
-    return `${BACKEND_URL}/media/${cleanedPath}`;
+    return `${BACKEND_ROOT}/media/${cleanedPath}`;
   }
 
-  return `${BACKEND_URL}/${cleanedPath}`;
+  return `${BACKEND_ROOT}/${cleanedPath}`;
 }

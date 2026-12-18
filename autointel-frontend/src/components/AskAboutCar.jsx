@@ -1,13 +1,9 @@
 import { useState } from "react";
-import axios from "axios";
 import ReactMarkdown from "react-markdown";
 import { Bot, Send, Sparkles } from "lucide-react";
-import { getCsrf } from "../services/authApi";
+import { askGarageAI } from "../services/aiApi";
 import GlassCard from "./GlassCard";
 import "./AskAboutCar.css";
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL;
-const BACKEND_ORIGIN = API_BASE.replace("/api/cars", "");
 
 function AskAboutCar({ car }) {
   const [question, setQuestion] = useState("");
@@ -30,21 +26,10 @@ function AskAboutCar({ car }) {
       setAnswer("");
       setQuestion(finalQuestion);
 
-      const csrfToken = await getCsrf();
-
-      const res = await axios.post(
-        `${BACKEND_ORIGIN}/api/ai/garage/`,
-        {
-          question: finalQuestion,
-          context_car_slug: car?.slug,
-        },
-        {
-          withCredentials: true,
-          headers: {
-            "X-CSRFToken": csrfToken,
-          },
-        }
-      );
+      const res = await askGarageAI({
+        question: finalQuestion,
+        context_car_slug: car?.slug,
+      });
 
       setAnswer(res.data.answer || "No response received.");
     } catch (err) {

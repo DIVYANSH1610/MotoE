@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Navigation, Pagination, Thumbs } from "swiper/modules";
@@ -10,21 +10,38 @@ import "swiper/css/thumbs";
 import "./CarDetailsGallery.css";
 
 function CarDetailsGallery({ images = [], carName = "Car" }) {
+  const [mainSwiper, setMainSwiper] = useState(null);
   const [thumbsSwiper, setThumbsSwiper] = useState(null);
   const [popupOpen, setPopupOpen] = useState(false);
   const [popupIndex, setPopupIndex] = useState(0);
+
+  useEffect(() => {
+    if (!popupOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setPopupOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [popupOpen]);
 
   if (!images.length) return null;
 
   const openPopup = (index) => {
     setPopupIndex(index);
     setPopupOpen(true);
-    document.body.style.overflow = "hidden";
   };
 
   const closePopup = () => {
     setPopupOpen(false);
-    document.body.style.overflow = "";
   };
 
   return (
@@ -32,6 +49,7 @@ function CarDetailsGallery({ images = [], carName = "Car" }) {
       <div className="car-details-gallery">
         <Swiper
           modules={[Navigation, Pagination, Thumbs]}
+          onSwiper={setMainSwiper}
           navigation
           pagination={{ clickable: true }}
           spaceBetween={12}
@@ -85,6 +103,9 @@ function CarDetailsGallery({ images = [], carName = "Car" }) {
                   type="button"
                   className="car-details-thumb"
                   onClick={() => {
+                    if (mainSwiper && !mainSwiper.destroyed) {
+                      mainSwiper.slideTo(index);
+                    }
                     if (thumbsSwiper && !thumbsSwiper.destroyed) {
                       thumbsSwiper.slideTo(index);
                     }

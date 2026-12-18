@@ -1,12 +1,25 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Pagination } from "swiper/modules";
+import {
+  Search,
+  SlidersHorizontal,
+  RotateCcw,
+  Zap,
+  Gauge,
+  TimerReset,
+  Scale,
+  ArrowRight,
+  X,
+} from "lucide-react";
 import "swiper/css";
 import "swiper/css/pagination";
 
 import { getCars } from "../services/api";
 import { resolveImageUrl } from "../utils/resolveImageUrl";
+import { useAuth } from "../context/authContext";
 import CarCard from "../components/CarCard";
 import PremiumSectionHeader from "../components/PremiumSectionHeader";
 import GalleryLightbox from "../components/GalleryLightbox";
@@ -15,10 +28,18 @@ import HeroSection from "../components/HeroSection";
 import "./Home.css";
 
 function Home() {
+  const navigate = useNavigate();
+  const { compareSlugs, toggleCompare, clearCompare } = useAuth();
+
   const [cars, setCars] = useState([]);
   const [loading, setLoading] = useState(true);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedBrand, setSelectedBrand] = useState("all");
+  const [selectedFuel, setSelectedFuel] = useState("all");
+  const [sortBy, setSortBy] = useState("default");
 
   useEffect(() => {
     getCars()
@@ -29,6 +50,80 @@ function Home() {
       .catch((err) => console.error("Failed to fetch cars:", err))
       .finally(() => setLoading(false));
   }, []);
+
+  const brandOptions = useMemo(() => {
+    return Array.from(
+      new Set(cars.map((c) => c.company).filter(Boolean))
+    ).sort((a, b) => a.localeCompare(b));
+  }, [cars]);
+
+  const fuelOptions = useMemo(() => {
+    return Array.from(
+      new Set(cars.map((c) => c.fuel_type).filter(Boolean))
+    ).sort((a, b) => a.localeCompare(b));
+  }, [cars]);
+
+  const filteredCars = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = cars.filter((car) => {
+      if (selectedBrand !== "all" && car.company !== selectedBrand) {
+        return false;
+      }
+      if (selectedFuel !== "all" && car.fuel_type !== selectedFuel) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        String(car.car_name || "").toLowerCase().includes(q) ||
+        String(car.company || "").toLowerCase().includes(q) ||
+        String(car.engine || "").toLowerCase().includes(q) ||
+        String(car.fuel_type || "").toLowerCase().includes(q)
+      );
+    });
+
+    const sorted = [...list];
+    if (sortBy === "hp_desc") {
+      sorted.sort((a, b) => (b.horsepower_num || 0) - (a.horsepower_num || 0));
+    } else if (sortBy === "speed_desc") {
+      sorted.sort((a, b) => (b.top_speed_num || 0) - (a.top_speed_num || 0));
+    } else if (sortBy === "accel_asc") {
+      sorted.sort(
+        (a, b) => (a.acceleration_num || 999) - (b.acceleration_num || 999)
+      );
+    } else if (sortBy === "price_asc") {
+      sorted.sort(
+        (a, b) => (a.price_num || Infinity) - (b.price_num || Infinity)
+      );
+    } else if (sortBy === "price_desc") {
+      sorted.sort((a, b) => (b.price_num || 0) - (a.price_num || 0));
+    }
+
+    return sorted;
+  }, [cars, searchQuery, selectedBrand, selectedFuel, sortBy]);
+
+  const performanceLeaders = useMemo(() => {
+    if (!cars.length) return { hp: [], speed: [], accel: [] };
+    return {
+      hp: [...cars]
+        .filter((c) => c.horsepower_num)
+        .sort((a, b) => b.horsepower_num - a.horsepower_num)
+        .slice(0, 3),
+      speed: [...cars]
+        .filter((c) => c.top_speed_num)
+        .sort((a, b) => b.top_speed_num - a.top_speed_num)
+        .slice(0, 3),
+      accel: [...cars]
+        .filter((c) => c.acceleration_num)
+        .sort((a, b) => a.acceleration_num - b.acceleration_num)
+        .slice(0, 3),
+    };
+  }, [cars]);
+
+  const compareCars = useMemo(() => {
+    return compareSlugs
+      .map((slug) => cars.find((c) => c.slug === slug))
+      .filter(Boolean);
+  }, [compareSlugs, cars]);
 
   const galleryImages = useMemo(() => {
     return cars
@@ -74,6 +169,19 @@ function Home() {
       element.scrollIntoView({ behavior: "smooth" });
     }
   };
+
+  const resetFilters = () => {
+    setSearchQuery("");
+    setSelectedBrand("all");
+    setSelectedFuel("all");
+    setSortBy("default");
+  };
+
+  const hasActiveFilters =
+    searchQuery.trim() !== "" ||
+    selectedBrand !== "all" ||
+    selectedFuel !== "all" ||
+    sortBy !== "default";
 
   const openLightbox = useCallback((index) => {
     setCurrentImageIndex(index);
@@ -129,16 +237,195 @@ function Home() {
           <PremiumSectionHeader
             kicker="Garage Collection"
             title="Explore All Cars"
-            subtitle="Browse the complete collection of automotive excellence."
+            subtitle="Search, filter, and sort the complete collection of automotive excellence."
           />
+
+          {!loading && (
+            <div className="explore-toolbar">
+              <div className="explore-search-box">
+                <Search size={16} />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search model, brand, engine, or fuel..."
+                />
+              </div>
+
+              <div className="explore-selects">
+                <div className="explore-select-wrap">
+                  <SlidersHorizontal size={14} />
+                  <select
+                    value={selectedBrand}
+                    onChange={(e) => setSelectedBrand(e.target.value)}
+                    aria-label="Filter by brand"
+                  >
+                    <option value="all">All Brands</option>
+                    {brandOptions.map((b) => (
+                      <option key={b} value={b}>
+                        {b}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <select
+                  className="explore-select"
+                  value={selectedFuel}
+                  onChange={(e) => setSelectedFuel(e.target.value)}
+                  aria-label="Filter by fuel type"
+                >
+                  <option value="all">All Fuel Types</option>
+                  {fuelOptions.map((f) => (
+                    <option key={f} value={f}>
+                      {f}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  className="explore-select"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  aria-label="Sort cars"
+                >
+                  <option value="default">Sort: Featured Order</option>
+                  <option value="hp_desc">Highest Horsepower</option>
+                  <option value="speed_desc">Highest Top Speed</option>
+                  <option value="accel_asc">Fastest 0–100 km/h</option>
+                  <option value="price_asc">Price: Low to High</option>
+                  <option value="price_desc">Price: High to Low</option>
+                </select>
+
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    className="explore-reset-btn"
+                    onClick={resetFilters}
+                  >
+                    <RotateCcw size={14} />
+                    Reset
+                  </button>
+                )}
+              </div>
+
+              <div className="explore-count">
+                Showing <strong>{filteredCars.length}</strong> of{" "}
+                <strong>{cars.length}</strong> machines
+              </div>
+            </div>
+          )}
 
           {loading ? (
             <TyreLoader label="Loading garage collection..." />
+          ) : filteredCars.length === 0 ? (
+            <div className="explore-empty-state">
+              <p>No machines match your current filters.</p>
+              <button
+                type="button"
+                className="explore-reset-btn"
+                onClick={resetFilters}
+              >
+                <RotateCcw size={14} />
+                Clear Filters
+              </button>
+            </div>
           ) : (
             <div className="car-grid">
-              {cars.map((car) => (
+              {filteredCars.map((car) => (
                 <CarCard key={car.slug || car.id} car={car} />
               ))}
+            </div>
+          )}
+        </motion.section>
+
+        <motion.section
+          id="performance"
+          className="section-block"
+          initial={{ opacity: 0, y: 26 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.44 }}
+        >
+          <PremiumSectionHeader
+            kicker="Telemetry Leaderboard"
+            title="Performance Leaders"
+            subtitle="Top-ranking machines across peak output, terminal velocity, and 0–100 km/h sprint."
+          />
+
+          {!loading && (
+            <div className="perf-leader-grid">
+              <div className="perf-leader-card">
+                <div className="perf-leader-head">
+                  <Zap size={18} />
+                  <h3>Peak Horsepower</h3>
+                </div>
+                <div className="perf-leader-list">
+                  {performanceLeaders.hp.map((car, idx) => (
+                    <button
+                      key={car.slug}
+                      type="button"
+                      className="perf-leader-row"
+                      onClick={() => navigate(`/cars/${car.slug}`)}
+                    >
+                      <span className="perf-rank">0{idx + 1}</span>
+                      <div className="perf-car-meta">
+                        <strong>{car.car_name}</strong>
+                        <span>{car.company}</span>
+                      </div>
+                      <span className="perf-metric">{car.horsepower}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="perf-leader-card">
+                <div className="perf-leader-head">
+                  <Gauge size={18} />
+                  <h3>Top Speed</h3>
+                </div>
+                <div className="perf-leader-list">
+                  {performanceLeaders.speed.map((car, idx) => (
+                    <button
+                      key={car.slug}
+                      type="button"
+                      className="perf-leader-row"
+                      onClick={() => navigate(`/cars/${car.slug}`)}
+                    >
+                      <span className="perf-rank">0{idx + 1}</span>
+                      <div className="perf-car-meta">
+                        <strong>{car.car_name}</strong>
+                        <span>{car.company}</span>
+                      </div>
+                      <span className="perf-metric">{car.top_speed}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="perf-leader-card">
+                <div className="perf-leader-head">
+                  <TimerReset size={18} />
+                  <h3>Fastest 0–100 km/h</h3>
+                </div>
+                <div className="perf-leader-list">
+                  {performanceLeaders.accel.map((car, idx) => (
+                    <button
+                      key={car.slug}
+                      type="button"
+                      className="perf-leader-row"
+                      onClick={() => navigate(`/cars/${car.slug}`)}
+                    >
+                      <span className="perf-rank">0{idx + 1}</span>
+                      <div className="perf-car-meta">
+                        <strong>{car.car_name}</strong>
+                        <span>{car.company}</span>
+                      </div>
+                      <span className="perf-metric">{car.performance_0_100}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
         </motion.section>
@@ -231,6 +518,49 @@ function Home() {
           )}
         </motion.section>
       </div>
+
+      {compareCars.length > 0 && (
+        <div className="compare-dock">
+          <div className="compare-dock-inner">
+            <div className="compare-dock-left">
+              <Scale size={18} />
+              <span>Compare Tray ({compareCars.length}/3):</span>
+              <div className="compare-dock-pills">
+                {compareCars.map((c) => (
+                  <span key={c.slug} className="compare-dock-pill">
+                    {c.car_name}
+                    <button
+                      type="button"
+                      aria-label={`Remove ${c.car_name}`}
+                      onClick={() => toggleCompare(c.slug)}
+                    >
+                      <X size={12} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="compare-dock-actions">
+              <button
+                type="button"
+                className="compare-dock-clear"
+                onClick={clearCompare}
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                className="compare-dock-go"
+                onClick={() => navigate("/compare")}
+              >
+                Compare Now
+                <ArrowRight size={15} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {lightboxOpen && galleryImages.length > 0 && (
         <GalleryLightbox

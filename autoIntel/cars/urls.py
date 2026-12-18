@@ -1,6 +1,13 @@
 from django.urls import path
-from .views import CarListView, CarDetailView
-from .views import FavoriteListCreateView, FavoriteDeleteView, FavoriteStatusView
+from .views import (
+    CarListView,
+    CarDetailView,
+    FavoriteListCreateView,
+    FavoriteDeleteView,
+    FavoriteStatusView,
+    SavedComparisonListCreateView,
+    SavedComparisonDeleteView,
+)
 from .auth_views import (
     csrf,
     register_view,
@@ -23,6 +30,9 @@ urlpatterns = [
     path("favorites/", FavoriteListCreateView.as_view(), name="favorites-list-create"),
     path("favorites/<slug:car_slug>/", FavoriteDeleteView.as_view(), name="favorites-delete"),
     path("favorites/status/<slug:car_slug>/", FavoriteStatusView.as_view(), name="favorites-status"),
+
+    path("comparisons/", SavedComparisonListCreateView.as_view(), name="comparisons-list-create"),
+    path("comparisons/<int:pk>/", SavedComparisonDeleteView.as_view(), name="comparisons-delete"),
 
     path("<slug:slug>/", CarDetailView.as_view(), name="car-detail"),
 ]

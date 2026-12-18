@@ -1,11 +1,9 @@
 import axios from "axios";
+import { AI_API_BASE } from "../config/env";
 import { getCsrf } from "./authApi";
 
-const BACKEND_ROOT =
-  import.meta.env.VITE_BACKEND_ROOT || "https://motoe.onrender.com";
-
 const AI_API = axios.create({
-  baseURL: `${BACKEND_ROOT}/api/ai/`,
+  baseURL: `${AI_API_BASE}/`,
   withCredentials: true,
 });
 
@@ -24,6 +22,17 @@ export const askUsedCarAdvisor = async (payload) => {
   const csrfToken = await getCsrf();
 
   return AI_API.post("used-car-advisor/", payload, {
+    withCredentials: true,
+    headers: {
+      "X-CSRFToken": csrfToken,
+    },
+  });
+};
+
+export const askCompareAI = async (payload) => {
+  const csrfToken = await getCsrf();
+
+  return AI_API.post("compare/", payload, {
     withCredentials: true,
     headers: {
       "X-CSRFToken": csrfToken,

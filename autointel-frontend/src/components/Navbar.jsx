@@ -1,34 +1,25 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, Heart, LayoutDashboard, Bot, Scale, CarFront } from "lucide-react";
+import {
+  Menu,
+  X,
+  Heart,
+  LayoutDashboard,
+  Bot,
+  Scale,
+  CarFront,
+  LogOut,
+} from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { getSession, logoutUser, getCsrf } from "../services/authApi";
+import { useAuth } from "../context/authContext";
 import "./Navbar.css";
 
 function Navbar() {
-  const [user, setUser] = useState(null);
+  const { user, compareSlugs, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-
-  const loadSession = async () => {
-    try {
-      const res = await getSession();
-      if (res.data.authenticated) {
-        setUser(res.data.user);
-      } else {
-        setUser(null);
-      }
-    } catch (error) {
-      console.error("Session check failed:", error);
-      setUser(null);
-    }
-  };
-
-  useEffect(() => {
-    loadSession();
-  }, [location.pathname]);
 
   useEffect(() => {
     const onScroll = () => {
@@ -39,16 +30,13 @@ function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  useEffect(() => {
-    setMobileOpen(false);
-  }, [location.pathname]);
+  const closeMobile = () => setMobileOpen(false);
 
   const handleLogout = async () => {
     try {
-      await getCsrf();
-      await logoutUser();
-      setUser(null);
-      window.location.href = "/";
+      await logout();
+      closeMobile();
+      navigate("/");
     } catch (error) {
       console.error("Logout failed:", error);
     }
@@ -59,6 +47,7 @@ function Navbar() {
     : "U";
 
   const handleSectionNavigation = (sectionId) => {
+    closeMobile();
     if (location.pathname !== "/") {
       navigate("/");
       setTimeout(() => {
@@ -66,7 +55,7 @@ function Navbar() {
         if (element) {
           element.scrollIntoView({ behavior: "smooth" });
         }
-      }, 120);
+      }, 150);
       return;
     }
 
@@ -84,7 +73,7 @@ function Navbar() {
         className={`premium-navbar ${scrolled ? "premium-navbar--scrolled" : ""}`}
       >
         <div className="premium-navbar__inner">
-          <Link to="/" className="premium-navbar__logo">
+          <Link to="/" className="premium-navbar__logo" onClick={closeMobile}>
             <span className="logo-glow"></span>
             <span className="logo-text">MotoE Garage</span>
           </Link>
@@ -122,35 +111,36 @@ function Navbar() {
               Gallery
             </button>
 
-            {user && (
-              <>
-                <Link
-                  to="/favourites"
-                  className={`nav-link ${isActive("/favourites") ? "nav-link--active" : ""}`}
-                >
-                  Favourites
-                </Link>
+            <Link
+              to="/compare"
+              className={`nav-link nav-link-compare ${isActive("/compare") ? "nav-link--active" : ""}`}
+            >
+              Compare
+              {compareSlugs.length > 0 && (
+                <span className="nav-compare-badge">{compareSlugs.length}</span>
+              )}
+            </Link>
 
-                <Link
-  to="/ai-garage"
-  className={`nav-link ${isActive("/ai-garage") ? "nav-link--active" : ""}`}
->
-  AI Garage
-</Link>
-<Link
-  to="/used-car-advisor"
-  className={`nav-link ${isActive("/used-car-advisor") ? "nav-link--active" : ""}`}
->
-  Used Advisor
-</Link>
-                <Link
-  to="/analytics"
-  className={`nav-link ${isActive("/analytics") ? "nav-link--active" : ""}`}
->
-  Analytics
-</Link>
-              </>
-            )}
+            <Link
+              to="/favourites"
+              className={`nav-link ${isActive("/favourites") ? "nav-link--active" : ""}`}
+            >
+              Favourites
+            </Link>
+
+            <Link
+              to="/ai-garage"
+              className={`nav-link ${isActive("/ai-garage") ? "nav-link--active" : ""}`}
+            >
+              AI Garage
+            </Link>
+
+            <Link
+              to="/used-car-advisor"
+              className={`nav-link ${isActive("/used-car-advisor") ? "nav-link--active" : ""}`}
+            >
+              Used Advisor
+            </Link>
           </nav>
 
           <div className="premium-navbar__actions desktop-actions">
@@ -242,44 +232,76 @@ function Navbar() {
                 Gallery
               </button>
 
-              {user && (
-                <>
-                  <Link to="/favourites" className="mobile-nav-link">
-                    <Heart size={18} />
-                    Favourites
-                  </Link>
-                  <Link to="/ai-garage" className="mobile-nav-link">
-  <Bot size={18} />
-  AI Garage
-</Link>
-<Link to="/used-car-advisor" className="mobile-nav-link">
-  <CarFront size={18} />
-  Used Advisor
-</Link>
+              <Link
+                to="/compare"
+                className="mobile-nav-link"
+                onClick={closeMobile}
+              >
+                <Scale size={18} />
+                Compare {compareSlugs.length > 0 ? `(${compareSlugs.length})` : ""}
+              </Link>
 
-                  <Link to="/dashboard" className="mobile-nav-link">
+              <Link
+                to="/favourites"
+                className="mobile-nav-link"
+                onClick={closeMobile}
+              >
+                <Heart size={18} />
+                Favourites
+              </Link>
+
+              <Link
+                to="/ai-garage"
+                className="mobile-nav-link"
+                onClick={closeMobile}
+              >
+                <Bot size={18} />
+                AI Garage
+              </Link>
+
+              <Link
+                to="/used-car-advisor"
+                className="mobile-nav-link"
+                onClick={closeMobile}
+              >
+                <CarFront size={18} />
+                Used Advisor
+              </Link>
+
+              {user ? (
+                <>
+                  <Link
+                    to="/dashboard"
+                    className="mobile-nav-link"
+                    onClick={closeMobile}
+                  >
                     <LayoutDashboard size={18} />
                     Dashboard
                   </Link>
-
 
                   <button
                     type="button"
                     className="mobile-nav-link"
                     onClick={handleLogout}
                   >
-                    <Bot size={18} />
+                    <LogOut size={18} />
                     Logout
                   </button>
                 </>
-              )}
-
-              {!user && (
+              ) : (
                 <div className="mobile-auth-actions">
-                  <Link to="/login" className="nav-btn nav-btn--ghost mobile-auth-btn">
+                  <Link
+                    to="/login"
+                    className="nav-btn nav-btn--ghost mobile-auth-btn"
+                    onClick={closeMobile}
+                  >
                     Login
                   </Link>
-                  <Link to="/register" className="nav-btn nav-btn--primary mobile-auth-btn">
+                  <Link
+                    to="/register"
+                    className="nav-btn nav-btn--primary mobile-auth-btn"
+                    onClick={closeMobile}
+                  >
                     Register
                   </Link>
                 </div>

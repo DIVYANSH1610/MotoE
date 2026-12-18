@@ -15,6 +15,7 @@ function GalleryLightbox({
   onSelect,
   carName,
 }) {
+  const [mainSwiper, setMainSwiper] = useState(null);
   const [thumbsSwiper, setThumbsSwiper] = useState(null);
 
   useEffect(() => {
@@ -39,6 +40,7 @@ function GalleryLightbox({
 
         <Swiper
           modules={[Navigation, Thumbs]}
+          onSwiper={setMainSwiper}
           navigation
           thumbs={{ swiper: thumbsSwiper && !thumbsSwiper.destroyed ? thumbsSwiper : null }}
           initialSlide={currentIndex}
@@ -78,7 +80,12 @@ function GalleryLightbox({
                 <button
                   type="button"
                   className="lightbox-thumb"
-                  onClick={() => onSelect(index)}
+                  onClick={() => {
+                    if (mainSwiper && !mainSwiper.destroyed) {
+                      mainSwiper.slideTo(index);
+                    }
+                    onSelect(index);
+                  }}
                 >
                   <img src={img} alt={`thumb-${index + 1}`} draggable="false" />
                 </button>

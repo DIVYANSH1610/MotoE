@@ -1,10 +1,17 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ShieldCheck, ArrowRight, User, LockKeyhole } from "lucide-react";
-import { getCsrf, loginUser } from "../services/authApi";
+import { loginUser } from "../services/authApi";
+import { useAuth } from "../context/authContext";
 import "./Auth.css";
 
 function Login() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { refreshSession } = useAuth();
+
+  const authNotice = location.state?.reason || "";
+
   const [form, setForm] = useState({
     username: "",
     password: "",
@@ -25,10 +32,10 @@ function Login() {
     setLoading(true);
 
     try {
-      await getCsrf();
-      const res = await loginUser(form);
-      console.log("Login success:", res.data);
-      window.location.href = "/";
+      await loginUser(form);
+      await refreshSession();
+      const target = location.state?.from || "/";
+      navigate(target, { replace: true });
     } catch (err) {
       console.error("Login error:", err.response?.data || err);
       setError(err.response?.data?.error || "Login failed.");
@@ -73,7 +80,7 @@ function Login() {
               <LockKeyhole size={18} />
               <div>
                 <strong>Premium Garage Control</strong>
-                <span>Access AI tools and future user-linked car experiences.</span>
+                <span>Access AI tools and personalized garage experiences.</span>
               </div>
             </div>
           </div>
@@ -83,18 +90,26 @@ function Login() {
           <div className="auth-form-head">
             <p className="auth-form-kicker">Authentication</p>
             <h2>Login</h2>
-            <p>Enter your credentials to continue into the garage.</p>
+            <p>Enter your username or email to continue into the garage.</p>
           </div>
+
+          {authNotice && (
+            <div className="auth-notice" role="status">
+              <LockKeyhole size={16} />
+              <span>{authNotice}</span>
+            </div>
+          )}
 
           <form className="auth-form" onSubmit={handleSubmit}>
             <div className="auth-input-group">
-              <label>Username</label>
+              <label>Username or Email</label>
               <input
                 name="username"
                 type="text"
-                placeholder="Enter your username"
+                placeholder="Enter username or email"
                 value={form.username}
                 onChange={handleChange}
+                required
               />
             </div>
 
@@ -106,6 +121,7 @@ function Login() {
                 placeholder="Enter your password"
                 value={form.password}
                 onChange={handleChange}
+                required
               />
             </div>
 

@@ -1,34 +1,14 @@
-import { useEffect, useState } from "react";
-import {
-  addFavourite,
-  removeFavourite,
-  getFavouriteStatus,
-} from "../services/favouriteApi";
+import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/authContext";
 
 function FavouriteButton({ slug }) {
-  const [isFavourited, setIsFavourited] = useState(false);
+  const { user, favoriteSlugs, toggleFavorite } = useAuth();
   const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
 
-  useEffect(() => {
-    const fetchFavouriteStatus = async () => {
-      try {
-        const response = await getFavouriteStatus(slug);
-
-        setIsFavourited(
-          response.data?.is_favourited ??
-            response.data?.is_favorited ??
-            false
-        );
-      } catch (error) {
-        console.error("Favourite status error:", error.response?.data || error);
-        setIsFavourited(false);
-      }
-    };
-
-    if (slug) {
-      fetchFavouriteStatus();
-    }
-  }, [slug]);
+  const isFavourited = Boolean(slug && favoriteSlugs.has(slug));
 
   const handleToggleFavourite = async (e) => {
     e.stopPropagation();
@@ -36,35 +16,21 @@ function FavouriteButton({ slug }) {
 
     if (!slug || loading) return;
 
+    if (!user) {
+      navigate("/login", {
+        state: {
+          from: location.pathname + location.search,
+          reason: "Please sign in to save cars to your Favourites.",
+        },
+      });
+      return;
+    }
+
     try {
       setLoading(true);
-
-      if (isFavourited) {
-        await removeFavourite(slug);
-        setIsFavourited(false);
-      } else {
-        await addFavourite(slug);
-        setIsFavourited(true);
-      }
-
-      window.dispatchEvent(new Event("favourites-updated"));
+      await toggleFavorite(slug);
     } catch (error) {
       console.error("Favourite toggle failed:", error.response?.data || error);
-
-      const status = error.response?.status;
-      const detail =
-        error.response?.data?.detail ||
-        error.response?.data?.error ||
-        error.message ||
-        "Something went wrong while updating favourites.";
-
-      if (status === 401) {
-        alert("Please login first to use favourites.");
-      } else if (status === 403) {
-        alert("Request blocked. Session or CSRF issue.");
-      } else {
-        alert(detail);
-      }
     } finally {
       setLoading(false);
     }
@@ -76,7 +42,14 @@ function FavouriteButton({ slug }) {
       onClick={handleToggleFavourite}
       disabled={loading}
       className="race-fav-btn"
-      title={isFavourited ? "Remove from favourites" : "Add to favourites"}
+      title={
+        !user
+          ? "Login to save favourites"
+          : isFavourited
+          ? "Remove from favourites"
+          : "Add to favourites"
+      }
+      aria-label={isFavourited ? "Remove from favourites" : "Add to favourites"}
     >
       {loading ? "..." : isFavourited ? "❤️" : "🤍"}
     </button>

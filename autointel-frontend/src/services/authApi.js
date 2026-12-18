@@ -1,7 +1,8 @@
 import axios from "axios";
+import { CARS_API_BASE } from "../config/env";
 
 const AUTH_API = axios.create({
-  baseURL: `${import.meta.env.VITE_API_BASE_URL}/auth/`,
+  baseURL: `${CARS_API_BASE}/auth/`,
   withCredentials: true,
 });
 

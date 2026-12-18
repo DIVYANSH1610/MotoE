@@ -1,12 +1,12 @@
 import axios from "axios";
+import { CARS_API_BASE } from "../config/env";
 import { getCsrf } from "./authApi";
 
 const API = axios.create({
-  baseURL: `${import.meta.env.VITE_API_BASE_URL}/`,
+  baseURL: `${CARS_API_BASE}/`,
   withCredentials: true,
 });
 
-// Attach CSRF token automatically to every mutating request
 API.interceptors.request.use(async (config) => {
   const mutatingMethods = ["post", "put", "patch", "delete"];
   if (mutatingMethods.includes(config.method?.toLowerCase())) {
@@ -22,20 +22,12 @@ API.interceptors.request.use(async (config) => {
   return config;
 });
 
-export const getFavourites = async () => {
-  return API.get("favorites/");
-};
-
-export const getFavouriteStatus = async (carSlug) => {
-  return API.get(`favorites/status/${carSlug}/`);
-};
-
-export const addFavourite = async (carSlug) => {
-  return API.post("favorites/", { car_slug: carSlug });
-};
-
-export const removeFavourite = async (carSlug) => {
-  return API.delete(`favorites/${carSlug}/`);
-};
+export const getFavourites = async () => API.get("favorites/");
+export const getFavouriteStatus = async (carSlug) =>
+  API.get(`favorites/status/${carSlug}/`);
+export const addFavourite = async (carSlug) =>
+  API.post("favorites/", { car_slug: carSlug });
+export const removeFavourite = async (carSlug) =>
+  API.delete(`favorites/${carSlug}/`);
 
 export default API;
