@@ -1,281 +1,226 @@
-# 🏎️ AUTOINTEL GARAGE — F1 AI CONTROL SYSTEM
+<div align="center">
 
-<p align="center">
-  <img src="https://readme-typing-svg.herokuapp.com?color=FF073A&size=30&center=true&vCenter=true&width=920&lines=AutoIntel+Garage;AI+Driven+Car+Intelligence+System;Full+Stack+%7C+React+%2B+Django;Race+Through+Data+Like+F1" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:05060a,50:ff3b30,100:ff7a00&height=180&section=header&text=AUTOINTEL%20GARAGE&fontSize=44&fontColor=ffffff&fontAlignY=38&desc=F1-Inspired%20AI%20Automotive%20Intelligence%20Platform&descAlignY=62&descSize=16" width="100%" />
+
+<p>
+  <img src="https://readme-typing-svg.herokuapp.com?font=Orbitron&weight=700&size=24&duration=2800&pause=1000&color=FF7A00&center=true&vCenter=true&width=860&lines=360%C2%B0+Interactive+Showcase+%E2%80%A2+30+Flagship+Machines;AI+Garage+Assistant+Powered+by+Gemini+2.5+Flash;Used+Car+Scoring+%26+Buying+Advisor;Head-to-Head+Compare+Arena+%26+Live+Telemetry" />
 </p>
 
-<p align="center">
-  <img src="https://media.giphy.com/media/l0HlQ7LRalQqdWfao/giphy.gif" width="760" alt="Racing banner"/>
+<p>
+  <a href="https://moto-e.vercel.app"><img src="https://img.shields.io/badge/Frontend-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" /></a>
+  <a href="https://motoe.onrender.com"><img src="https://img.shields.io/badge/Backend-Render-46E3B7?style=for-the-badge&logo=render&logoColor=black" /></a>
+  <img src="https://img.shields.io/badge/React-19%20%2B%20Vite%208-61DAFB?style=for-the-badge&logo=react&logoColor=black" />
+  <img src="https://img.shields.io/badge/Django-6%20%2B%20DRF-092E20?style=for-the-badge&logo=django&logoColor=white" />
+  <img src="https://img.shields.io/badge/AI-Gemini%202.5%20Flash-FF3B30?style=for-the-badge&logo=googlegemini&logoColor=white" />
 </p>
 
-<p align="center">
-  <a href="https://your-frontend-url.vercel.app"><img src="https://img.shields.io/badge/Frontend-Live-000000?style=for-the-badge&logo=vercel&logoColor=white" /></a>
-  <a href="https://motoe.onrender.com"><img src="https://img.shields.io/badge/Backend-Live-46E3B7?style=for-the-badge&logo=render&logoColor=black" /></a>
-  <img src="https://img.shields.io/badge/React-Vite-61DAFB?style=for-the-badge&logo=react&logoColor=black" />
-  <img src="https://img.shields.io/badge/Django-DRF-092E20?style=for-the-badge&logo=django&logoColor=white" />
-</p>
+</div>
 
 ---
 
-## 🧭 System Telemetry
+## 🚀 Live Deployment
 
-<p align="center">
-  <img src="https://img.shields.io/badge/ENGINE-ONLINE-00FF9F?style=for-the-badge&logo=tesla&logoColor=black"/>
-  <img src="https://img.shields.io/badge/AI-MODULE-ACTIVE-FF073A?style=for-the-badge&logo=openai&logoColor=white"/>
-  <img src="https://img.shields.io/badge/AUTH-SECURE-00C2FF?style=for-the-badge&logo=shield&logoColor=black"/>
-  <img src="https://img.shields.io/badge/UI-RACING%20HUD-FFD700?style=for-the-badge&logo=googlechrome&logoColor=black"/>
-</p>
-
----
-
-## 🚀 Live Race Track
-
-🌐 **Frontend (Vercel)**
-👉 https://your-frontend-url.vercel.app
-
-⚙️ **Backend (Render)**
-👉 https://motoe.onrender.com
-
-> Replace the frontend link above with your actual deployed Vercel URL.
+| Service | Platform | URL |
+| :--- | :--- | :--- |
+| **Web Cockpit (SPA)** | Vercel | 👉 https://moto-e.vercel.app |
+| **REST & AI API** | Render | 👉 https://motoe.onrender.com |
 
 ---
 
 ## 🧠 Overview
 
-**AutoIntel Garage** is a full-stack, AI-powered automotive platform engineered like a digital racing cockpit.
+**AutoIntel Garage (MotoE Garage)** is a full-stack, AI-powered automotive intelligence platform designed like a digital racing telemetry cockpit.
 
-It combines:
-
-* rich car exploration
-* AI-assisted car understanding
-* used car decision support
-* a premium, performance-inspired UI
-* user-authenticated personal garage features
-
-Instead of feeling like a plain catalogue, the platform is designed to feel like a **high-performance control system for car enthusiasts**.
+Instead of a static vehicle directory, it combines a **240-frame interactive 360° hero viewer**, **real-time catalog filtering & performance leaderboards**, **head-to-head vehicle comparison with AI verdicts**, **Wikipedia-enriched machine dossiers**, and a **deterministic + LLM-backed Used Car Buying Advisor**.
 
 ---
 
-## 🎮 Core Modules
+## ✨ Core Features
 
-### 🏎️ Car Exploration Engine
+### 🏎️ Car Exploration & 360° Showroom
+* **Interactive 360° Hero Viewer** — Drag-to-rotate 240-frame showroom sequence with smooth inertia and auto-rotation.
+* **Smart Catalog Controls** — Instant search across brand, model, engine, and fuel type with sorting by horsepower, top speed, 0–100 km/h sprint, and INR price.
+* **Performance Telemetry Leaderboard** — Live top-3 rankings across peak horsepower, terminal velocity, and acceleration.
+* **Enriched Machine Dossiers** — Slug-based detail pages combining curated specs, stories, design notes, Swiper galleries, lightbox zoom, and 7-day cached Wikipedia history/overview data.
 
-* Dynamic car listing and detail pages
-* Slug-based routing for clean URLs
-* Specs, story, design notes, history, and engineering insights
-* Rich gallery and lightbox experience
+### ⚖️ Head-to-Head Compare Arena
+* Compare **2 or 3 cars side-by-side** from any card, detail page, or preset matchup.
+* Normalized telemetry bars and automatic **Best-in-Class** badges across Power, Top Speed, 0–100 km/h, Torque, and Value.
+* **AI Head-to-Head Verdict** tailored to your priority (*Balanced*, *Track Performance*, *Daily Practicality*, or *Value for Money*), with database-saved comparisons.
 
 ### 🤖 AI Garage Assistant
+* Context-aware multi-turn automotive assistant powered by **Google Gemini (`gemini-2.5-flash`)**.
+* Uses keyword-weighted RAG over the 30-car catalog (`carsFullDataset.json`) plus conversation history, accessible both globally on `/ai-garage` and directly inside any car's detail modal.
+* Includes resilient dataset-grounded fallback responses if live LLM generation is unavailable.
 
-* Ask questions about any specific car
-* Get model-aware responses
-* Explore design, performance, reliability, practicality, and brand character
+### 🚗 Used Car Buying Advisor
+* **Multi-Factor Scoring Engine (`0–10`)** evaluating vehicle age, mileage-to-age ratio, ownership count, service records, accident exposure, tyre condition, insurance validity, and price value.
+* Outputs a clear verdict (`BUY`, `CAUTIOUS-BUY`, `NEGOTIATE-HARD`, or `AVOID`), INR fair price range, walk-away cap, tailored inspection checklist (including EV/Hybrid/CNG/Diesel checks), red-flag detection, and an AI narrative report.
 
-### 🚗 Used Car AI Advisor
-
-* Submit used car details
-* Get structured AI analysis
-* Receive smarter buy / caution / avoid style guidance
-
-### ❤️ Personal Garage
-
-* Save favourite cars
-* Maintain a personalized collection
-* Extend the platform beyond passive browsing
-
-### 🎨 Racing UI Experience
-
-* Glassmorphism-inspired layout
-* Motion-rich interactions
-* Premium dashboard aesthetics
-* Built to feel energetic, immersive, and modern
+### ❤️ Personal Garage & Live Dashboard
+* Session + CSRF authenticated accounts (login via username or email).
+* Database-backed **Favourites**, **Saved Comparisons**, and timestamped **Activity Feed** synced directly to the user Dashboard.
+* All core tools remain discoverable in the navigation bar and prompt guests to sign in cleanly before redirecting back to their destination.
 
 ---
 
-## 🖼️ Demo Preview
-
-<p align="center">
-  <img src="https://media.giphy.com/media/26BRuo6sLetdllPAQ/giphy.gif" width="700" alt="Demo preview"/>
-</p>
-
-### Preview Highlights
-
-* immersive car cards
-* animated detail pages
-* AI interaction panel
-* premium garage styling
-* fast navigation between machine profiles
-
-> You can replace this GIF later with your own screen recording or project demo clip.
-
----
-
-## 🧠 AI Flow
+## 🧠 Architecture & AI Pipeline
 
 ```text
-User Prompt
-   ↓
-React Frontend
-   ↓
-Django + DRF API
-   ↓
-AI Processing Layer
-   ↓
-Structured Response
-   ↓
-Racing-Style Chat UI
+  React 19 + Vite SPA (autointel-frontend/)
+        │
+        │  Axios (withCredentials + X-CSRFToken)
+        ▼
+  Django 6 + DRF API (autoIntel/)
+        ├── /api/cars/         ──► Cached JSON Loader + Wikipedia Service
+        ├── /api/cars/auth/    ──► Session Auth, Favorites, Comparisons, Activity
+        └── /api/ai/           ──► Keyword RAG + Deterministic Scoring + Gemini 2.5 Flash
+                                        └── Graceful Rule-Based Fallback
 ```
 
 ---
 
-## ⚙️ Tech Stack Matrix
+## ⚙️ Tech Stack
 
-| Layer      | Technology                                 |
-| ---------- | ------------------------------------------ |
-| Frontend   | React, Vite, Axios, Framer Motion          |
-| Backend    | Django, Django REST Framework              |
-| Auth       | Session Auth + CSRF                        |
-| Data       | JSON for cars, DB for user-linked features |
-| Deployment | Vercel + Render                            |
-| UI Style   | Custom CSS, racing-inspired design system  |
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | React 19, Vite 8, React Router v7, Axios, Framer Motion, Swiper, Lucide Icons, React Markdown |
+| **Backend** | Django 6, Django REST Framework, Gunicorn, WhiteNoise, `django-cors-headers` |
+| **AI & Data** | `google-genai` (`gemini-2.5-flash`), custom RAG & scoring engine, JSON catalog + SQLite / PostgreSQL (`psycopg`) |
+| **Hosting** | Vercel (Frontend SPA) + Render (Backend API & Media) |
 
 ---
 
-## 📂 System Architecture
+## 📂 Project Structure
 
 ```text
-AutoIntel Garage
+EnthuCarz/
+├── autoIntel/                        # Django REST & AI Backend
+│   ├── autoIntel/                    # Project settings, WSGI, root URLs
+│   ├── cars/                         # Catalog loader, Wikipedia cache, Auth, Favorites, Comparisons
+│   ├── ai/                           # RAG retrieval, Used Car scoring engine, Gemini client
+│   ├── data/                         # carsFullDataset.json (30 cars), 121 images, 240 360° frames
+│   ├── build.sh & Procfile           # Render build & Gunicorn start
+│   └── requirements.txt
 │
-├── frontend/
-│   ├── components/
-│   ├── pages/
-│   ├── services/
-│   ├── animations/
-│   └── styles/
-│
-├── backend/
-│   ├── cars/
-│   ├── ai/
-│   ├── auth views
-│   ├── REST APIs
-│   └── settings.py
+└── autointel-frontend/               # React + Vite Frontend
+    ├── src/
+    │   ├── config/env.js             # Unified backend & API base resolution
+    │   ├── context/                  # Auth, Favorites, & Compare Tray provider
+    │   ├── components/               # Navbar, Hero360Viewer, CarCard, ComparePanel, Galleries
+    │   ├── pages/                    # Home, CarDetails, Compare, AIGarage, UsedCarAdvisor, Favourites, Dashboard
+    │   └── services/                 # Axios API modules (cars, auth, favorites, ai)
+    ├── .env.example
+    └── vercel.json
 ```
 
 ---
 
-## ⚡ API Grid
+## ⚡ API Reference
 
-### Car APIs
+### Catalog, Auth & Garage (`/api/cars/`)
 
-```text
-/api/cars/
-/api/cars/<slug>/
-/api/cars/auth/csrf/
-/api/cars/auth/login/
-/api/cars/auth/register/
-/api/cars/auth/session/
-/api/cars/favorites/
-/api/cars/favorites/status/<slug>/
-```
+| Method | Endpoint | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/cars/` | Public | List cars (`?search=`, `?company=`, `?fuel_type=`, `?sort=`) |
+| `GET` | `/api/cars/<slug>/` | Public | Full car specs + cached Wikipedia summary |
+| `GET` | `/api/cars/auth/csrf/` | Public | Issue CSRF cookie & token |
+| `POST` | `/api/cars/auth/register/` | Public | Create account & start session |
+| `POST` | `/api/cars/auth/login/` | Public | Login with username or email |
+| `POST` | `/api/cars/auth/logout/` | Required | End session |
+| `GET` | `/api/cars/auth/session/` | Public | Check active authentication state |
+| `GET` | `/api/cars/auth/dashboard/` | Required | User profile, live stats, favorites, comparisons & activity feed |
+| `GET/POST` | `/api/cars/favorites/` | Required | List or add favorite car |
+| `DELETE` | `/api/cars/favorites/<car_slug>/` | Required | Remove favorite car |
+| `GET/POST` | `/api/cars/comparisons/` | Required | List or save 2–3 car comparisons |
+| `DELETE` | `/api/cars/comparisons/<id>/` | Required | Delete saved comparison |
 
-### AI APIs
+### AI Intelligence (`/api/ai/`)
 
-```text
-/api/ai/garage/
-/api/ai/used-car-advisor/
-```
+| Method | Endpoint | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/ai/garage/` | Required | Multi-turn AI Garage Assistant (supports `context_car_slug` & `history`) |
+| `POST` | `/api/ai/used-car-advisor/` | Required | Deterministic scoring + Gemini pre-owned evaluation |
+| `POST` | `/api/ai/compare/` | Required | AI head-to-head comparison verdict for 2–3 cars |
 
 ---
 
-## 🔑 Environment Configuration
+## 🛠️ Local Development Setup
 
-### Frontend `.env`
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/DIVYANSH1610/MotoE.git
+cd MotoE
+```
+
+### 2. Backend setup (`autoIntel/`)
+
+```bash
+cd autoIntel
+python -m venv venv
+venv\Scripts\activate          # On macOS/Linux: source venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+```
+
+Create `autoIntel/.env`:
 
 ```env
-VITE_API_BASE_URL=https://motoe.onrender.com/api/cars
-VITE_BACKEND_ROOT=https://motoe.onrender.com
+GEMINI_API_KEY=your_gemini_api_key
+DEBUG=True
 ```
 
-### Backend notes
-
-* Render-hosted Django backend
-* Session authentication with CSRF
-* Cross-origin frontend/backend setup
-* Car data served from JSON
-* User-linked features stored through backend models
-
----
-
-## 🛠️ Local Setup
-
-### Clone the repository
+Run the backend:
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/YOUR-REPO.git
-cd YOUR-REPO
+python manage.py runserver 127.0.0.1:8000
 ```
 
-### Frontend setup
+### 3. Frontend setup (`autointel-frontend/`)
 
 ```bash
-cd frontend
+cd autointel-frontend
 npm install
+```
+
+Copy `.env.example` to `.env.local` for local API & media serving:
+
+```env
+VITE_BACKEND_URL=http://127.0.0.1:8000
+VITE_API_BASE_URL=http://127.0.0.1:8000/api/cars
+VITE_BACKEND_ROOT=http://127.0.0.1:8000
+VITE_USE_LOCAL_MEDIA=true
+```
+
+Start the dev server:
+
+```bash
 npm run dev
 ```
 
-### Backend setup
+### 4. Verification Commands
 
 ```bash
-cd backend
-python -m venv venv
-venv\Scripts\activate
-pip install -r requirements.txt
-python manage.py migrate
-python manage.py runserver
+# Backend unit & API tests
+cd autoIntel
+python manage.py test
+
+# Frontend lint & production build
+cd autointel-frontend
+npm run lint
+npm run build
 ```
-
----
-
-## 📊 GitHub Dashboard
-
-<p align="center">
-  <img src="https://github-readme-stats.vercel.app/api?username=DIVYANSH1610&show_icons=true&theme=radical&border_radius=14" height="165" />
-  <img src="https://github-readme-streak-stats.herokuapp.com/?user=DIVYANSH1610&theme=radical&border_radius=14" height="165" />
-</p>
-
-<p align="center">
-  <img src="https://github-readme-activity-graph.vercel.app/graph?username=DIVYANSH1610&theme=react-dark&radius=16" alt="GitHub activity graph"/>
-</p>
-
----
-
-## 🧪 Future Upgrades
-
-* JWT-based authentication
-* AI comparison engine
-* advanced recommendation system
-* admin analytics and usage dashboard
-* improved mobile experience
-* richer user garage features
-* custom demo telemetry widgets in UI
 
 ---
 
 ## 👨‍💻 Developer
 
-**Divyansh Dwivedi**
-Full Stack Developer | AI Builder | Web Experience Enthusiast
+**Divyansh Dwivedi** — Full Stack Developer | AI Builder
 
-🔗 Portfolio: https://divyansh1610.github.io/
-🔗 GitHub: https://github.com/DIVYANSH1610
+[![Portfolio](https://img.shields.io/badge/Portfolio-divyansh1610.github.io-ff7a00?style=for-the-badge&logo=githubpages&logoColor=white)](https://divyansh1610.github.io/)
+[![GitHub](https://img.shields.io/badge/GitHub-DIVYANSH1610-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/DIVYANSH1610)
 
----
-
-## 🏁 Final Transmission
-
-> AutoIntel Garage is not just a car website.
-> It is a machine-first digital experience built around performance, intelligence, and visual impact.
-
-<p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=FF073A&height=150&section=footer"/>
-</p>
+<div align="center">
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:ff7a00,50:ff3b30,100:05060a&height=130&section=footer" width="100%" />
+</div>
